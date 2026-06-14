@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sreenath — Job Tracker Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #eeede9;
+    --text: #1a1a18;
+    --text2: #6b6b67;
+    --text3: #9b9b96;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --green: #1D9E75; --green-bg: #E1F5EE; --green-text: #0F6E56;
+    --blue: #378ADD;  --blue-bg: #E6F1FB;  --blue-text: #185FA5;
+    --amber: #BA7517; --amber-bg: #FAEEDA; --amber-text: #854F0B;
+    --red: #E24B4A;   --red-bg: #FCEBEB;   --red-text: #A32D2D;
+    --purple: #7F77DD;--purple-bg:#EEEDFE; --purple-text:#534AB7;
+    --gray-bg: #F1EFE8; --gray-text: #5F5E5A;
+    --radius: 8px; --radius-lg: 12px;
+    --shadow: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2b;
+      --text: #f0efe9; --text2: #a0a09a; --text3: #6b6b66;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.18);
+      --green-bg: #085041; --green-text: #9FE1CB;
+      --blue-bg: #0C447C;  --blue-text: #B5D4F4;
+      --amber-bg: #633806; --amber-text: #FAC775;
+      --red-bg: #791F1F;   --red-text: #F7C1C1;
+      --purple-bg: #3C3489;--purple-text:#CECBF6;
+      --gray-bg: #444441;  --gray-text: #D3D1C7;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg3);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── Top nav ── */
+  .navbar {
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+    padding: 0 1.5rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-brand { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--green-bg); color: var(--green-text);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; flex-shrink: 0;
+  }
+  .brand-name { font-size: 15px; font-weight: 600; }
+  .brand-sub  { font-size: 11px; color: var(--text2); }
+  .nav-right { display: flex; align-items: center; gap: 8px; }
+  .sync-status {
+    font-size: 11px; color: var(--text3); display: flex;
+    align-items: center; gap: 5px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); }
+  .dot.ok  { background: var(--green); }
+  .dot.err { background: var(--red); }
+  .dot.spin { background: var(--amber); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── Buttons ── */
+  .btn {
+    font-size: 12px; font-weight: 500; padding: 7px 14px;
+    border-radius: var(--radius); border: 0.5px solid var(--border2);
+    background: transparent; color: var(--text); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; transition: background .1s;
+  }
+  .btn:hover { background: var(--bg2); }
+  .btn.primary { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn.primary:hover { background: #179067; }
+  .btn.danger  { background: var(--red-bg); color: var(--red-text); border-color:transparent; }
+
+  /* ── Page layout ── */
+  .page { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+
+  /* ── Stats row ── */
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .stat {
+    background: var(--bg); border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1rem;
+  }
+  .stat-val { font-size: 26px; font-weight: 600; }
+  .stat-lbl { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .stat-val.c-blue   { color: var(--blue); }
+  .stat-val.c-amber  { color: var(--amber); }
+  .stat-val.c-green  { color: var(--green); }
+  .stat-val.c-purple { color: var(--purple); }
+  .stat-val.c-red    { color: var(--red); }
+
+  /* ── Toolbar ── */
+  .toolbar {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 1rem; flex-wrap: wrap;
+  }
+  .filter-pill {
+    font-size: 12px; padding: 5px 13px; border-radius: 20px;
+    border: 0.5px solid var(--border); background: transparent;
+    color: var(--text2); cursor: pointer; transition: all .1s;
+  }
+  .filter-pill.active { background: var(--blue-bg); color: var(--blue-text); border-color: transparent; }
+  .filter-pill:hover:not(.active) { background: var(--bg2); }
+  .spacer { flex: 1; }
+  .search-wrap { position: relative; }
+  .search-wrap input {
+    font-size: 12px; padding: 6px 10px 6px 30px;
+    border: 0.5px solid var(--border); border-radius: var(--radius);
+    background: var(--bg); color: var(--text); width: 180px;
+  }
+  .search-icon {
+    position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+    font-size: 13px; color: var(--text3); pointer-events: none;
+  }
+
+  /* ── Setup banner ── */
+  .setup-banner {
+    background: var(--amber-bg); border: 0.5px solid var(--amber);
+    border-radius: var(--radius-lg); padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem; display: flex; align-items: flex-start;
+    gap: 12px;
+  }
+  .setup-banner.hidden { display: none; }
+  .setup-steps { font-size: 13px; color: var(--amber-text); line-height: 1.8; }
+  .setup-steps strong { font-weight: 600; }
+  .setup-steps a { color: var(--blue-text); }
+  .setup-input-row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .setup-input-row input {
+    flex: 1; font-size: 12px; padding: 6px 10px;
+    border: 0.5px solid var(--amber); border-radius: var(--radius);
+    background: var(--bg); color: var(--text);
+  }
+
+  /* ── Table ── */
+  .table-wrap {
+    background: var(--bg); border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg); overflow: hidden;
+    margin-bottom: 1.5rem; overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  thead th {
+    font-size: 11px; font-weight: 500; color: var(--text2);
+    text-transform: uppercase; letter-spacing: .04em;
+    padding: 10px 14px; background: var(--bg2);
+    border-bottom: 0.5px solid var(--border); text-align: left;
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 11px 14px; border-bottom: 0.5px solid var(--border);
+    vertical-align: middle; font-size: 13px;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--bg2); }
+  .job-title { font-weight: 500; font-size: 13px; }
+  .job-co    { font-size: 11px; color: var(--text2); margin-top: 1px; }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-block; font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 20px; white-space: nowrap;
+  }
+  .b-green  { background: var(--green-bg);  color: var(--green-text); }
+  .b-blue   { background: var(--blue-bg);   color: var(--blue-text); }
+  .b-amber  { background: var(--amber-bg);  color: var(--amber-text); }
+  .b-red    { background: var(--red-bg);    color: var(--red-text); }
+  .b-purple { background: var(--purple-bg); color: var(--purple-text); }
+  .b-gray   { background: var(--gray-bg);   color: var(--gray-text); }
+
+  /* ── Score bar ── */
+  .score-label { font-size: 13px; font-weight: 600; }
+  .bar-bg { width: 80px; height: 5px; background: var(--bg3); border-radius: 3px; margin-top: 4px; }
+  .bar-fill { height: 5px; border-radius: 3px; }
+
+  /* ── Status select ── */
+  .status-sel {
+    font-size: 12px; font-weight: 500; padding: 4px 8px;
+    border-radius: var(--radius); border: 0.5px solid var(--border);
+    background: transparent; color: var(--text); cursor: pointer; width: 100%;
+  }
+
+  /* ── Reason cell ── */
+  .reason-text { font-size: 11px; color: var(--text2); line-height: 1.55; max-width: 220px; }
+
+  /* ── Action btns ── */
+  .row-actions { display: flex; flex-direction: column; gap: 4px; }
+  .row-btn {
+    font-size: 11px; padding: 4px 8px; border-radius: var(--radius);
+    border: 0.5px solid var(--border); background: transparent;
+    color: var(--text); cursor: pointer; text-align: center;
+    text-decoration: none; display: block; white-space: nowrap;
+  }
+  .row-btn:hover { background: var(--bg2); }
+  .row-btn.del { color: var(--red-text); border-color: var(--red-bg); }
+
+  /* ── Empty state ── */
+  .empty { text-align: center; padding: 3rem; color: var(--text3); }
+  .empty p { font-size: 14px; margin-top: 8px; }
+
+  /* ── Bottom grid ── */
+  .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 1.5rem; }
+  .card {
+    background: var(--bg); border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1.1rem 1.25rem;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 600; color: var(--text2);
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;
+  }
+  .insight-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .insight-label { font-size: 12px; color: var(--text2); flex: 1; }
+  .pipeline-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .pipeline-label { font-size: 11px; color: var(--text2); width: 80px; flex-shrink: 0; }
+  .pipeline-bar-bg { flex: 1; height: 8px; background: var(--bg3); border-radius: 4px; }
+  .pipeline-bar-fill { height: 8px; border-radius: 4px; }
+  .pipeline-count { font-size: 11px; font-weight: 600; color: var(--text); width: 20px; text-align: right; }
+  .action-list { display: flex; flex-direction: column; gap: 6px; }
+  .action-item {
+    font-size: 12px; padding: 8px 12px; border-radius: var(--radius);
+    border: 0.5px solid var(--border); color: var(--text);
+    text-decoration: none; display: flex; align-items: center; gap: 8px;
+    transition: background .1s; cursor: pointer; background: transparent;
+    text-align: left;
+  }
+  .action-item:hover { background: var(--bg2); }
+  .action-icon { font-size: 15px; flex-shrink: 0; }
+
+  /* ── Modal ── */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45); z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg); border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border); padding: 1.5rem;
+    width: 540px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+  }
+  .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 1.25rem; }
+  .form-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 11px; color: var(--text2); font-weight: 500; }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    font-size: 13px; padding: 7px 10px;
+    border: 0.5px solid var(--border2); border-radius: var(--radius);
+    background: var(--bg); color: var(--text); width: 100%;
+  }
+  .form-group textarea { resize: vertical; min-height: 72px; }
+  .form-full { grid-column: 1 / -1; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 1rem; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--text); color: var(--bg);
+    font-size: 13px; padding: 10px 16px; border-radius: var(--radius);
+    z-index: 300; opacity: 0; transform: translateY(8px);
+    transition: all .2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 700px) {
+    .stats { grid-template-columns: repeat(3,1fr); }
+    .bottom-grid { grid-template-columns: 1fr; }
+    .brand-sub { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="avatar">SS</div>
+    <div>
+      <div class="brand-name">Job Tracker</div>
+      <div class="brand-sub">Sreenath Surendranath — Fire Protection Engineer</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="sync-status">
+      <div class="dot" id="sync-dot"></div>
+      <span id="sync-label">Not connected</span>
+    </div>
+    <button class="btn" onclick="openAdd()">+ Add job</button>
+    <button class="btn primary" onclick="syncAll()">⟳ Sync sheet</button>
+  </div>
+</nav>
+
+<!-- ── Page ── -->
+<div class="page">
+
+  <!-- Setup banner -->
+  <div class="setup-banner" id="setup-banner">
+    <div style="font-size:20px;flex-shrink:0">⚙️</div>
+    <div class="setup-steps">
+      <strong>One-time Google Sheets setup (5 minutes)</strong><br>
+      1. Open <a href="https://sheets.google.com" target="_blank">Google Sheets</a> → create a new sheet named <strong>JobTracker</strong><br>
+      2. In that sheet, go to <strong>Extensions → Apps Script</strong><br>
+      3. Delete any existing code, paste in the Apps Script code from the <code>README</code> section below, click <strong>Save → Deploy → New deployment → Web app</strong><br>
+      4. Set "Execute as" = <strong>Me</strong>, "Who has access" = <strong>Anyone</strong> → click Deploy → copy the Web App URL<br>
+      5. Paste your Web App URL below and click Connect:
+      <div class="setup-input-row">
+        <input type="url" id="sheet-url-input" placeholder="https://script.google.com/macros/s/YOUR_ID/exec">
+        <button class="btn primary" onclick="connectSheet()">Connect</button>
+        <button class="btn" onclick="dismissSetup()">Skip (use local storage)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apps Script README -->
+  <details id="apps-script-readme" style="margin-bottom:1.5rem;background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;">
+    <summary style="font-size:13px;font-weight:600;cursor:pointer;color:var(--text2)">📋 Apps Script code — paste this into Google Apps Script</summary>
+    <pre id="apps-script-code" style="font-size:11px;color:var(--text2);margin-top:1rem;white-space:pre-wrap;line-height:1.7;background:var(--bg2);border-radius:var(--radius);padding:1rem;overflow-x:auto;"></pre>
+    <button class="btn" style="margin-top:8px" onclick="copyScript()">Copy code</button>
+  </details>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat"><div class="stat-val c-blue"  id="s-total">0</div><div class="stat-lbl">Total listings</div></div>
+    <div class="stat"><div class="stat-val c-amber" id="s-new">0</div><div class="stat-lbl">New today</div></div>
+    <div class="stat"><div class="stat-val"         id="s-applied">0</div><div class="stat-lbl">Applied</div></div>
+    <div class="stat"><div class="stat-val c-green" id="s-interview">0</div><div class="stat-lbl">Interviews</div></div>
+    <div class="stat"><div class="stat-val c-red"   id="s-rejected">0</div><div class="stat-lbl">Rejected</div></div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <button class="filter-pill active" onclick="setFilter('all',this)">All</button>
+    <button class="filter-pill" onclick="setFilter('not-applied',this)">Not applied</button>
+    <button class="filter-pill" onclick="setFilter('applied',this)">Applied</button>
+    <button class="filter-pill" onclick="setFilter('interview',this)">Interview</button>
+    <button class="filter-pill" onclick="setFilter('offer',this)">Offer</button>
+    <button class="filter-pill" onclick="setFilter('rejected',this)">Rejected</button>
+    <div class="spacer"></div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" placeholder="Search jobs…" id="search-input" oninput="render()">
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:22%">Role / Company</th>
+          <th style="width:8%">Platform</th>
+          <th style="width:8%">Found</th>
+          <th style="width:9%">Match</th>
+          <th style="width:9%">Selection</th>
+          <th style="width:11%">Status</th>
+          <th style="width:22%">Reason for low %</th>
+          <th style="width:11%">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="job-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Bottom grid -->
+  <div class="bottom-grid">
+
+    <div class="card">
+      <div class="card-title">⚠️ Top blockers</div>
+      <div id="blockers-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 Application pipeline</div>
+      <div id="pipeline-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⭐ Your key advantages</div>
+      <div class="insight-row"><span class="insight-label">QCDD-FF + QCDD-ACMV (rare dual cert)</span><span class="badge b-green">Key edge</span></div>
+      <div class="insight-row"><span class="insight-label">9+ yrs Qatar/GCC fire protection</span><span class="badge b-green">Verified</span></div>
+      <div class="insight-row"><span class="insight-label">SprinkCAD hydraulic calculations</span><span class="badge b-green">Specialist</span></div>
+      <div class="insight-row"><span class="insight-label">IWMF Singapore + TIEM2 Malaysia</span><span class="badge b-blue">Intl projects</span></div>
+      <div class="insight-row"><span class="insight-label">MME-UPDA certified (Qatar registered)</span><span class="badge b-blue">Qatar reg</span></div>
+      <div class="insight-row"><span class="insight-label">Johnson Controls + Comfort Fire Systems</span><span class="badge b-gray">Brand names</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚡ Quick actions</div>
+      <div class="action-list">
+        <button class="action-item" onclick="openAdd()"><span class="action-icon">➕</span> Add a new job manually</button>
+        <button class="action-item" onclick="exportCSV()"><span class="action-icon">📥</span> Export all jobs to CSV</button>
+        <button class="action-item" onclick="syncAll()"><span class="action-icon">🔄</span> Sync with Google Sheets now</button>
+        <a class="action-item" href="https://www.linkedin.com/jobs/search/?keywords=Fire+Protection+Engineer&location=Qatar&f_TPR=r86400" target="_blank"><span class="action-icon">🔗</span> Search LinkedIn Qatar (today)</a>
+        <a class="action-item" href="https://qa.indeed.com/jobs?q=fire+protection+engineer&l=Qatar&fromage=1" target="_blank"><span class="action-icon">🔗</span> Search Indeed Qatar (today)</a>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /page -->
+
+<!-- ── Add / Edit Modal ── -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add job</div>
+    <div class="form-grid">
+      <div class="form-group form-full"><label>Job title *</label><input id="f-title" placeholder="e.g. Fire Protection Engineer"></div>
+      <div class="form-group"><label>Company *</label><input id="f-company" placeholder="e.g. NAFFCO Qatar"></div>
+      <div class="form-group"><label>Location</label><input id="f-location" placeholder="e.g. Doha, Qatar"></div>
+      <div class="form-group"><label>Platform</label>
+        <select id="f-platform"><option>LinkedIn</option><option>Indeed</option><option>Naukri</option><option>Bayt</option><option>Company website</option><option>Other</option></select>
+      </div>
+      <div class="form-group"><label>Status</label>
+        <select id="f-status">
+          <option value="not-applied">Not applied</option>
+          <option value="applied">Applied</option>
+          <option value="interview">Interview</option>
+          <option value="offer">Offer</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Salary (QAR/mo)</label><input id="f-salary" placeholder="e.g. 10,000 – 13,000"></div>
+      <div class="form-group"><label>Applicant count</label><input id="f-applicants" placeholder="e.g. 47"></div>
+      <div class="form-group"><label>Resume match % (0–100)</label><input id="f-match" type="number" min="0" max="100" placeholder="88"></div>
+      <div class="form-group"><label>Selection chance % (0–100)</label><input id="f-chance" type="number" min="0" max="100" placeholder="62"></div>
+      <div class="form-group form-full"><label>Job URL</label><input id="f-url" placeholder="https://..."></div>
+      <div class="form-group"><label>Recruiter name</label><input id="f-recruiter" placeholder="e.g. Ahmed Al-Farsi"></div>
+      <div class="form-group"><label>Recruiter LinkedIn</label><input id="f-rec-url" placeholder="https://linkedin.com/in/..."></div>
+      <div class="form-group form-full"><label>Reason for low selection % (be specific)</label>
+        <textarea id="f-reason" placeholder="e.g. UPDA Grade A required — you hold Grade B. 200+ applicants already. Role requires QCDD-FA cert which you don't hold."></textarea>
+      </div>
+      <div class="form-group form-full"><label>Notes / next steps</label>
+        <textarea id="f-notes" placeholder="e.g. Follow up with recruiter on Jun 20. Need to mention IWMF project in cover letter."></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn primary" onclick="saveJob()">Save</button>
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn danger" id="del-btn" style="margin-left:auto;display:none" onclick="deleteJob()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div class="toast" id="toast"></div>
+
+<script>
+var STORAGE_KEY = 'sreenath_jobs_v3';
+var SHEET_KEY   = 'sreenath_sheet_url';
+var sheetUrl    = localStorage.getItem(SHEET_KEY) || '';
+var editingId   = null;
+var currentFilter = 'all';
+
+var APPS_SCRIPT = `function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('Jobs') || ss.insertSheet('Jobs');
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(['id','title','company','location','platform','status','salary',
+      'applicants','match','chance','url','recruiter','recUrl','reason','notes','dateFound','dateApplied']);
+  }
+  var action = e.parameter.action || 'getAll';
+  var out = {};
+  if (action === 'getAll') {
+    var data = sh.getDataRange().getValues();
+    var headers = data[0];
+    var rows = data.slice(1).map(function(r) {
+      var obj = {};
+      headers.forEach(function(h,i){ obj[h] = r[i]; });
+      return obj;
+    });
+    out = { status: 'ok', jobs: rows };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('Jobs') || ss.insertSheet('Jobs');
+  var body = JSON.parse(e.postData.contents);
+  var action = body.action;
+  var out = {};
+
+  if (action === 'add') {
+    var j = body.job;
+    sh.appendRow([j.id,j.title,j.company,j.location,j.platform,j.status,j.salary,
+      j.applicants,j.match,j.chance,j.url,j.recruiter,j.recUrl,j.reason,j.notes,j.dateFound,j.dateApplied||'']);
+    out = { status: 'ok' };
+  }
+
+  if (action === 'update') {
+    var j = body.job;
+    var data = sh.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0]) === String(j.id)) {
+        sh.getRange(i+1, 1, 1, 17).setValues([[j.id,j.title,j.company,j.location,j.platform,
+          j.status,j.salary,j.applicants,j.match,j.chance,j.url,j.recruiter,j.recUrl,j.reason,j.notes,j.dateFound,j.dateApplied||'']]);
+        break;
+      }
+    }
+    out = { status: 'ok' };
+  }
+
+  if (action === 'delete') {
+    var data = sh.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0]) === String(body.id)) {
+        sh.deleteRow(i + 1);
+        break;
+      }
+    }
+    out = { status: 'ok' };
+  }
+
+  if (action === 'syncAll') {
+    var jobs = body.jobs;
+    sh.clearContents();
+    sh.appendRow(['id','title','company','location','platform','status','salary',
+      'applicants','match','chance','url','recruiter','recUrl','reason','notes','dateFound','dateApplied']);
+    jobs.forEach(function(j) {
+      sh.appendRow([j.id,j.title,j.company,j.location,j.platform,j.status,j.salary,
+        j.applicants,j.match,j.chance,j.url,j.recruiter,j.recUrl,j.reason,j.notes,j.dateFound,j.dateApplied||'']);
+    });
+    out = { status: 'ok' };
+  }
+
+  return ContentService.createTextOutput(JSON.stringify(out))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+document.getElementById('apps-script-code').textContent = APPS_SCRIPT;
+
+var DEFAULT_JOBS = [
+  {id:'j1',title:'Project Engineer – Fire Protection Systems',company:'Elite Fire Protection Systems W.L.L',location:'Doha',platform:'Indeed',status:'not-applied',salary:'—',applicants:'—',match:93,chance:65,url:'https://qa.indeed.com/viewjob?jk=f149a4f0b29c6ad3',recruiter:'',recUrl:'',reason:'Strong match. Act fast — posted today.',notes:'Email: hiring.engineer@elitefireqatar.com',dateFound:'2026-06-14',dateApplied:''},
+  {id:'j2',title:'Mechanical Engineer (QCDD approved) – Fire Protection',company:'AG',location:'Doha',platform:'Indeed',status:'not-applied',salary:'QAR 7,000–10,000',applicants:'—',match:91,chance:70,url:'https://qa.indeed.com/viewjob?jk=f9046c8c1c9adc12',recruiter:'',recUrl:'',reason:'NOC/transferable visa required — confirm visa status before applying. Driving licence required.',notes:'',dateFound:'2026-06-14',dateApplied:''},
+  {id:'j3',title:'Mechanical Engineer (QCDD approved)',company:'SAFIRE',location:'Doha',platform:'Indeed',status:'not-applied',salary:'—',applicants:'—',match:88,chance:62,url:'https://qa.indeed.com/viewjob?jk=e02ca5be0ca127db',recruiter:'',recUrl:'',reason:'UPDA Grade C minimum required. Confirm your exact UPDA grade before applying.',notes:'',dateFound:'2026-06-14',dateApplied:''},
+  {id:'j4',title:'Fire Alarm & Firefighting Systems Engineer',company:'Sendian Group',location:'Doha',platform:'Indeed',status:'not-applied',salary:'From QAR 5,000',applicants:'—',match:85,chance:58,url:'https://qa.indeed.com/viewjob?jk=dbaa42b4c0a4844c',recruiter:'',recUrl:'',reason:'Posted 20+ days ago — candidate pipeline likely already strong. Apply immediately.',notes:'',dateFound:'2026-06-14',dateApplied:''},
+  {id:'j5',title:'Fire Alarm Design Engineer',company:'Elite Fire Protection Systems',location:'Doha',platform:'Indeed',status:'not-applied',salary:'—',applicants:'—',match:78,chance:50,url:'https://qa.indeed.com/viewjob?jk=4822bb054de11944',recruiter:'',recUrl:'',reason:'Role is FA design-focused. Your FF background is strong but fire alarm design is secondary in your CV. Tailor cover letter to emphasise QCDD-FA knowledge.',notes:'',dateFound:'2026-06-14',dateApplied:''},
+  {id:'j6',title:'Sr Mechanical Engineer – Projects',company:'Q-Tec Engineering WLL',location:'Doha',platform:'Indeed',status:'not-applied',salary:'QAR 9,500–13,000',applicants:'—',match:75,chance:45,url:'https://qa.indeed.com/viewjob?jk=c86c31c845a24fd7',recruiter:'',recUrl:'',reason:'10+ yrs MEP contracting required. Qatar driving licence preferred — confirm if held.',notes:'',dateFound:'2026-06-14',dateApplied:''},
+  {id:'j7',title:'Operations Planning Engineer',company:'NAFFCO Qatar',location:'Doha',platform:'Indeed',status:'not-applied',salary:'—',applicants:'—',match:70,chance:42,url:'https://qa.indeed.com/viewjob?jk=9a80c04f0bbcdb9c',recruiter:'',recUrl:'',reason:'Role is ops planning/project controls — lateral move from core fire protection. You exceed experience req but lack planning-specific background.',notes:'',dateFound:'2026-06-14',dateApplied:''},
+  {id:'j8',title:'Mechanical Engineer – Design Dept',company:'EGEC Qatar',location:'Qatar',platform:'Indeed',status:'not-applied',salary:'—',applicants:'—',match:68,chance:38,url:'https://qa.indeed.com/viewjob?jk=66dc522f7025f2fd',recruiter:'',recUrl:'',reason:'PMC consultancy experience actively preferred. Your background is contractor-side. Salary disclosure mandatory in application.',notes:'',dateFound:'2026-06-14',dateApplied:''},
+  {id:'j9',title:'Head of Fire Alarm & Fire Fighting',company:'Sendian Group',location:'Doha',platform:'Indeed',status:'not-applied',salary:'—',applicants:'—',match:62,chance:28,url:'https://qa.indeed.com/viewjob?jk=b1d5df4f71890ee7',recruiter:'',recUrl:'',reason:'Leadership + business development revenue targets required. QCDD-FA cert mandatory (you hold QCDD-FF, not FA). Role demands proven track record in project acquisition and BD.',notes:'',dateFound:'2026-06-14',dateApplied:''},
+  {id:'j10',title:'Fire Protection Engineering SME',company:'GovCIO',location:'Al Udeid AB, Qatar',platform:'LinkedIn',status:'not-applied',salary:'USD $143K–$195K/yr',applicants:'200+',match:72,chance:12,url:'https://qa.linkedin.com/jobs/view/fire-protection-engineering-sme-at-govcio-4315652312',recruiter:'',recUrl:'',reason:'US Government Secret security clearance required — almost certainly restricted to US citizens. 200+ applicants already submitted. Skills match excellent but clearance is a hard blocker.',notes:'',dateFound:'2026-06-14',dateApplied:''}
+];
+
+function loadJobs() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e){}
+  return DEFAULT_JOBS.map(function(j){ return Object.assign({}, j); });
+}
+function persist(j) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(j)); } catch(e){}
+}
+
+var jobs = loadJobs();
+
+function setSyncStatus(state, msg) {
+  var dot = document.getElementById('sync-dot');
+  var lbl = document.getElementById('sync-label');
+  dot.className = 'dot ' + state;
+  lbl.textContent = msg;
+}
+
+function connectSheet() {
+  var url = document.getElementById('sheet-url-input').value.trim();
+  if (!url || !url.startsWith('https://script.google.com')) {
+    toast('Please paste a valid Google Apps Script Web App URL', true); return;
+  }
+  localStorage.setItem(SHEET_KEY, url);
+  sheetUrl = url;
+  document.getElementById('setup-banner').classList.add('hidden');
+  localStorage.setItem('setup_done', '1');
+  toast('Connected! Syncing now…');
+  syncAll();
+}
+function dismissSetup() {
+  document.getElementById('setup-banner').classList.add('hidden');
+  localStorage.setItem('setup_done', '1');
+  setSyncStatus('', 'Local storage only');
+}
+if (localStorage.getItem('setup_done') || sheetUrl) {
+  document.getElementById('setup-banner').classList.add('hidden');
+  if (sheetUrl) setSyncStatus('ok', 'Connected to Sheets');
+  else setSyncStatus('', 'Local storage only');
+}
+
+async function sheetGet() {
+  if (!sheetUrl) return null;
+  setSyncStatus('spin', 'Syncing…');
+  try {
+    var r = await fetch(sheetUrl + '?action=getAll');
+    var d = await r.json();
+    setSyncStatus('ok', 'Synced ' + new Date().toLocaleTimeString());
+    return d.jobs || [];
+  } catch(e) {
+    setSyncStatus('err', 'Sync failed');
+    return null;
+  }
+}
+async function sheetPost(body) {
+  if (!sheetUrl) return;
+  try {
+    await fetch(sheetUrl, { method:'POST', body: JSON.stringify(body) });
+  } catch(e) { setSyncStatus('err', 'Write failed'); }
+}
+async function syncAll() {
+  if (!sheetUrl) { toast('No sheet connected'); return; }
+  setSyncStatus('spin', 'Syncing…');
+  var remote = await sheetGet();
+  if (remote && remote.length > 0) {
+    jobs = remote.map(function(j){
+      return {
+        id: j.id, title: j.title, company: j.company, location: j.location,
+        platform: j.platform, status: j.status, salary: j.salary,
+        applicants: j.applicants, match: Number(j.match)||0,
+        chance: Number(j.chance)||0, url: j.url, recruiter: j.recruiter,
+        recUrl: j.recUrl, reason: j.reason, notes: j.notes,
+        dateFound: j.dateFound, dateApplied: j.dateApplied
+      };
+    });
+    persist(jobs);
+    render();
+    toast('Loaded ' + jobs.length + ' jobs from Google Sheets');
+  } else {
+    await sheetPost({ action:'syncAll', jobs: jobs });
+    toast('Pushed ' + jobs.length + ' jobs to Google Sheets');
+  }
+  setSyncStatus('ok', 'Synced ' + new Date().toLocaleTimeString());
+}
+
+function matchColor(n) { return n>=80?'#1D9E75':n>=60?'#378ADD':'#BA7517'; }
+function chanceColor(n) { return n>=55?'#1D9E75':n>=35?'#BA7517':'#E24B4A'; }
+function platformBadge(p) {
+  var m={LinkedIn:'b-blue',Indeed:'b-green',Naukri:'b-amber',Bayt:'b-purple','Company website':'b-gray',Other:'b-gray'};
+  return '<span class="badge '+(m[p]||'b-gray')+'">'+p+'</span>';
+}
+function statusBadge(s) {
+  var m={'not-applied':'b-gray','applied':'b-blue','interview':'b-green','offer':'b-purple','rejected':'b-red'};
+  var l={'not-applied':'Not applied','applied':'Applied','interview':'Interview','offer':'Offer','rejected':'Rejected'};
+  return '<span class="badge '+(m[s]||'b-gray')+'">'+(l[s]||s)+'</span>';
+}
+
+function render() {
+  var q = (document.getElementById('search-input').value||'').toLowerCase();
+  var filtered = jobs.filter(function(j){
+    if (currentFilter!=='all' && j.status!==currentFilter) return false;
+    if (q && !(j.title+j.company+j.platform).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  var tbody = document.getElementById('job-tbody');
+  if (filtered.length===0) {
+    tbody.innerHTML='<tr><td colspan="8" class="empty"><div style="font-size:28px">📋</div><p>No jobs found in this view.</p></td></tr>';
+  } else {
+    tbody.innerHTML = filtered.map(function(j){
+      var mc=matchColor(j.match), cc=chanceColor(j.chance);
+      return '<tr>'+
+        '<td><div class="job-title">'+j.title+'</div><div class="job-co">'+j.company+(j.location?', '+j.location:'')+'</div></td>'+
+        '<td>'+platformBadge(j.platform)+'</td>'+
+        '<td style="font-size:11px;color:var(--text2);white-space:nowrap">'+j.dateFound+'</td>'+
+        '<td><span class="score-label" style="color:'+mc+'">'+Math.round(j.match)+'%</span><div class="bar-bg"><div class="bar-fill" style="width:'+Math.round(j.match)+'%;background:'+mc+'"></div></div></td>'+
+        '<td><span class="score-label" style="color:'+cc+'">'+Math.round(j.chance)+'%</span><div class="bar-bg"><div class="bar-fill" style="width:'+Math.round(j.chance)+'%;background:'+cc+'"></div></div></td>'+
+        '<td><select class="status-sel" onchange="updateStatus(\''+j.id+'\',this.value)">'+
+          ['not-applied','applied','interview','offer','rejected'].map(function(s){
+            return '<option value="'+s+'"'+(j.status===s?' selected':'')+'>'+{
+              'not-applied':'Not applied','applied':'Applied','interview':'Interview','offer':'Offer','rejected':'Rejected'
+            }[s]+'</option>';
+          }).join('')+
+        '</select>'+(j.dateApplied?'<div style="font-size:10px;color:var(--text3);margin-top:3px">Applied: '+j.dateApplied+'</div>':'')+'</td>'+
+        '<td><div class="reason-text">'+j.reason+'</div></td>'+
+        '<td><div class="row-actions">'+
+          (j.url?'<a href="'+j.url+'" class="row-btn" target="_blank">View ↗</a>':'')+
+          '<button class="row-btn" onclick="openEdit(\''+j.id+'\')">Edit</button>'+
+          '<button class="row-btn del" onclick="confirmDelete(\''+j.id+'\')">Remove</button>'+
+        '</div></td>'+
+      '</tr>';
+    }).join('');
+  }
+
+  var today=new Date().toISOString().slice(0,10);
+  var counts={total:jobs.length,newT:0,applied:0,interview:0,offer:0,rejected:0};
+  jobs.forEach(function(j){
+    if(j.dateFound===today) counts.newT++;
+    if(j.status==='applied') counts.applied++;
+    if(j.status==='interview') counts.interview++;
+    if(j.status==='offer') counts.offer++;
+    if(j.status==='rejected') counts.rejected++;
+  });
+  document.getElementById('s-total').textContent=counts.total;
+  document.getElementById('s-new').textContent=counts.newT;
+  document.getElementById('s-applied').textContent=counts.applied;
+  document.getElementById('s-interview').textContent=counts.interview;
+  document.getElementById('s-rejected').textContent=counts.rejected;
+
+  var stages=[
+    {l:'Not applied',k:'not-applied',c:'#888780'},
+    {l:'Applied',    k:'applied',    c:'#378ADD'},
+    {l:'Interview',  k:'interview',  c:'#1D9E75'},
+    {l:'Offer',      k:'offer',      c:'#534AB7'},
+    {l:'Rejected',   k:'rejected',   c:'#E24B4A'}
+  ];
+  document.getElementById('pipeline-list').innerHTML = stages.map(function(s){
+    var cnt=jobs.filter(function(j){return j.status===s.k}).length;
+    var pct=counts.total>0?Math.round(cnt/counts.total*100):0;
+    return '<div class="pipeline-row">'+
+      '<span class="pipeline-label">'+s.l+'</span>'+
+      '<div class="pipeline-bar-bg"><div class="pipeline-bar-fill" style="width:'+pct+'%;background:'+s.c+'"></div></div>'+
+      '<span class="pipeline-count">'+cnt+'</span>'+
+    '</div>';
+  }).join('');
+
+  var blockers={};
+  jobs.forEach(function(j){
+    if (j.chance<50 && j.reason) {
+      var r=j.reason;
+      if (r.match(/UPDA Grade A/i)) blockers['UPDA Grade A not confirmed']=(blockers['UPDA Grade A not confirmed']||0)+1;
+      if (r.match(/200\+|100\+|high applicant/i)) blockers['High applicant count (100+)']=(blockers['High applicant count (100+)']||0)+1;
+      if (r.match(/QCDD-FA/i)) blockers['QCDD-FA cert not held']=(blockers['QCDD-FA cert not held']||0)+1;
+      if (r.match(/clearance/i)) blockers['Security clearance required']=(blockers['Security clearance required']||0)+1;
+      if (r.match(/consultanc/i)) blockers['Consultancy experience required']=(blockers['Consultancy experience required']||0)+1;
+      if (r.match(/visa|NOC/i)) blockers['Visa/NOC confirmation needed']=(blockers['Visa/NOC confirmation needed']||0)+1;
+    }
+  });
+  var bkeys=Object.keys(blockers).sort(function(a,b){return blockers[b]-blockers[a]});
+  document.getElementById('blockers-list').innerHTML = bkeys.length?bkeys.map(function(k){
+    var n=blockers[k];
+    var cls=n>=3?'b-red':n>=2?'b-amber':'b-gray';
+    return '<div class="insight-row"><span class="insight-label">'+k+'</span><span class="badge '+cls+'">'+n+' role'+(n>1?'s':'')+'</span></div>';
+  }).join(''):'<div style="font-size:13px;color:var(--text2)">No blockers detected yet.</div>';
+}
+
+function setFilter(f,btn){
+  currentFilter=f;
+  document.querySelectorAll('.filter-pill').forEach(function(b){b.classList.remove('active')});
+  btn.classList.add('active');
+  render();
+}
+
+async function updateStatus(id,val){
+  var today=new Date().toISOString().slice(0,10);
+  jobs=jobs.map(function(j){
+    if(j.id!==id) return j;
+    var upd=Object.assign({},j,{status:val});
+    if(val==='applied' && !upd.dateApplied) upd.dateApplied=today;
+    return upd;
+  });
+  persist(jobs);
+  render();
+  var j=jobs.find(function(x){return x.id===id});
+  if(j) await sheetPost({action:'update',job:j});
+}
+
+function openAdd(){
+  editingId=null;
+  document.getElementById('modal-title').textContent='Add job';
+  document.getElementById('del-btn').style.display='none';
+  ['f-title','f-company','f-location','f-salary','f-applicants','f-url','f-recruiter','f-rec-url','f-reason','f-notes'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('f-match').value='';
+  document.getElementById('f-chance').value='';
+  document.getElementById('f-platform').value='LinkedIn';
+  document.getElementById('f-status').value='not-applied';
+  document.getElementById('modal').classList.add('open');
+}
+function openEdit(id){
+  var j=jobs.find(function(x){return x.id===id});
+  if(!j) return;
+  editingId=id;
+  document.getElementById('modal-title').textContent='Edit job';
+  document.getElementById('del-btn').style.display='';
+  document.getElementById('f-title').value=j.title||'';
+  document.getElementById('f-company').value=j.company||'';
+  document.getElementById('f-location').value=j.location||'';
+  document.getElementById('f-platform').value=j.platform||'LinkedIn';
+  document.getElementById('f-status').value=j.status||'not-applied';
+  document.getElementById('f-salary').value=j.salary||'';
+  document.getElementById('f-applicants').value=j.applicants||'';
+  document.getElementById('f-match').value=j.match||'';
+  document.getElementById('f-chance').value=j.chance||'';
+  document.getElementById('f-url').value=j.url||'';
+  document.getElementById('f-recruiter').value=j.recruiter||'';
+  document.getElementById('f-rec-url').value=j.recUrl||'';
+  document.getElementById('f-reason').value=j.reason||'';
+  document.getElementById('f-notes').value=j.notes||'';
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('open'); editingId=null; }
+
+async function saveJob(){
+  var title=document.getElementById('f-title').value.trim();
+  var company=document.getElementById('f-company').value.trim();
+  if(!title||!company){ toast('Title and company are required',true); return; }
+  var today=new Date().toISOString().slice(0,10);
+  var j={
+    id: editingId || ('j'+Date.now()),
+    title:title, company:company,
+    location:document.getElementById('f-location').value||'Qatar',
+    platform:document.getElementById('f-platform').value,
+    status:document.getElementById('f-status').value,
+    salary:document.getElementById('f-salary').value||'—',
+    applicants:document.getElementById('f-applicants').value||'—',
+    match:parseInt(document.getElementById('f-match').value)||0,
+    chance:parseInt(document.getElementById('f-chance').value)||0,
+    url:document.getElementById('f-url').value||'',
+    recruiter:document.getElementById('f-recruiter').value||'',
+    recUrl:document.getElementById('f-rec-url').value||'',
+    reason:document.getElementById('f-reason').value||'',
+    notes:document.getElementById('f-notes').value||'',
+    dateFound: editingId ? (jobs.find(function(x){return x.id===editingId})||{}).dateFound||today : today,
+    dateApplied: document.getElementById('f-status').value==='applied' ? today : ''
+  };
+  if(editingId) {
+    jobs=jobs.map(function(x){return x.id===editingId?j:x;});
+    await sheetPost({action:'update',job:j});
+  } else {
+    jobs.push(j);
+    await sheetPost({action:'add',job:j});
+  }
+  persist(jobs);
+  closeModal();
+  render();
+  toast(editingId?'Job updated':'Job added');
+}
+
+async function confirmDelete(){
+  if(!editingId) return;
+  if(!confirm('Remove this job from your tracker?')) return;
+  jobs=jobs.filter(function(x){return x.id!==editingId;});
+  persist(jobs);
+  await sheetPost({action:'delete',id:editingId});
+  closeModal();
+  render();
+  toast('Job removed');
+}
+
+function exportCSV(){
+  var headers=['Title','Company','Location','Platform','Status','Salary','Applicants','Match%','Chance%','URL','Recruiter','Reason','Notes','DateFound','DateApplied'];
+  var rows=jobs.map(function(j){
+    return [j.title,j.company,j.location,j.platform,j.status,j.salary,j.applicants,j.match,j.chance,j.url,j.recruiter,j.reason,j.notes,j.dateFound,j.dateApplied].map(function(v){
+      return '"'+String(v||'').replace(/"/g,'""')+'"';
+    }).join(',');
+  });
+  var csv=headers.join(',')+'\n'+rows.join('\n');
+  var a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='sreenath_jobs_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+function copyScript(){
+  navigator.clipboard.writeText(APPS_SCRIPT).then(function(){ toast('Apps Script code copied!'); });
+}
+
+function toast(msg,err){
+  var t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.background=err?'var(--red)':'var(--text)';
+  t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show');},2800);
+}
+
+document.getElementById('modal').addEventListener('click',function(e){
+  if(e.target===this) closeModal();
+});
+
+render();
+if(sheetUrl) setSyncStatus('ok','Connected to Sheets');
+</script>
+</body>
+</html>
